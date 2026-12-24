@@ -15,6 +15,7 @@ Tabby is a personal receipt and expense tracker built with Next.js, Clerk and Co
 - Set `NEXT_PUBLIC_CONVEX_URL` to your Convex deployment URL. The existing `npm run dev` starts both Convex and Next.js.
 - Data access always derives the user from Clerk identity on the Convex server. Do not expose Clerk secrets or Convex secrets to the browser.
 - Clerk’s temporary keyless setup is disabled automatically when `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is configured. This avoids repeatedly syncing stale `.clerk/` credentials during development. Set `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=false` only if you intentionally want to opt back in.
+- The app uses `@clerk/nextjs` for its Next.js integration and `@clerk/react` replaces the deprecated `@clerk/clerk-react` package.
 
 ### Optional Tabby AI
 
