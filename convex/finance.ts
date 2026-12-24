@@ -51,6 +51,10 @@ export const saveSettings = mutation({
     if (args.balance !== undefined && (!Number.isSafeInteger(args.balance) || Math.abs(args.balance) > 100_000_000)) throw new Error("Enter a valid balance.");
     if (args.currency !== undefined && !["ZAR", "USD", "EUR", "GBP"].includes(args.currency)) throw new Error("Choose a supported currency.");
     const current = await ctx.db.query("settings").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
+    if (args.currency !== undefined && args.currency !== (current?.currency ?? "ZAR")) {
+      const existing = await ctx.db.query("expenses").withIndex("by_user_added", (q) => q.eq("userId", userId)).first();
+      if (existing) throw new Error("Currency cannot change after expenses are recorded.");
+    }
     const patch = { ...(args.currency !== undefined ? { currency: args.currency } : {}), ...(args.balance !== undefined ? { balance: args.balance, snapshotAt: Math.max(Date.now(), (current?.snapshotAt ?? 0) + 1), spentSince: 0 } : {}), ...(args.aiConsent !== undefined ? { aiConsent: args.aiConsent } : {}) };
     if (current) await ctx.db.patch("settings", current._id, patch);
     else await ctx.db.insert("settings", { userId, currency: "ZAR", aiConsent: false, ...patch });

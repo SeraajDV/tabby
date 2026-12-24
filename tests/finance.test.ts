@@ -56,6 +56,13 @@ describe("private Convex finance", () => {
     expect((await t.query(api.finance.dashboard, { month: "2026-12" })).available).toBe(10000);
     expect((await t.query(api.finance.dashboard, { month: "2026-12" })).count).toBe(0);
   });
+  it("does not reinterpret recorded amounts when changing currency", async () => {
+    const t = convexTest(schema, modules).withIdentity({ subject: "alice" });
+    await t.mutation(api.finance.saveSettings, { currency: "USD" });
+    await t.mutation(api.finance.saveExpense, base);
+    await expect(t.mutation(api.finance.saveSettings, { currency: "ZAR" })).rejects.toThrow("Currency cannot change");
+    expect((await t.query(api.finance.getSettings)).currency).toBe("USD");
+  });
 });
 
 it("removes sensitive Sentry payloads", () => {

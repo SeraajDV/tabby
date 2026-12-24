@@ -9,7 +9,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { RateLimiter, HOUR } from "@convex-dev/rate-limiter";
 import { localInsights } from "../lib/finance";
 
-const limiter = new RateLimiter(components.rateLimiter, { tabby: { kind: "fixed window", rate: 5, period: HOUR } });
+const limiter = new RateLimiter(components.rateLimiter, { tabby: { kind: "fixed window", rate: 5, period: HOUR }, globalMinute: { kind: "fixed window", rate: 15, period: 60_000 }, globalDay: { kind: "fixed window", rate: 40, period: HOUR * 24 } });
 
 export const getAdvice = action({
   args: { month: v.string() },
@@ -23,6 +23,9 @@ export const getAdvice = action({
     if (!env.OPENROUTER_API_KEY) return { source: "rules", message: "AI is not configured. These are rule-based insights.", insights: fallback };
     const limit = await limiter.limit(ctx, "tabby", { key: identity.subject, throws: false });
     if (!limit.ok) return { source: "rules", message: "The AI limit was reached. Try again later; these are rule-based insights.", insights: fallback };
+    const globalMinute = await limiter.limit(ctx, "globalMinute", { throws: false });
+    const globalDay = await limiter.limit(ctx, "globalDay", { throws: false });
+    if (!globalMinute.ok || !globalDay.ok) return { source: "rules", message: "The shared AI limit was reached. Try again later; these are rule-based insights.", insights: fallback };
     try {
       const agent = new Agent(components.agent, { name: "Tabby", languageModel: createOpenRouter({ apiKey: env.OPENROUTER_API_KEY })("openrouter/free"), instructions: "You are Tabby, a friendly budgeting assistant. Give three brief, concrete suggestions grounded in the supplied anonymized numbers only. Never make up spending, guarantees, investments or tax advice. No markdown headings." });
       const prompt = `Period: ${args.month}. Currency: ${data.currency}. Spending total in minor units: ${data.total}. Available balance in minor units: ${data.balance ?? "not set"}. Category totals in minor units: ${JSON.stringify(data.categories)}.`;

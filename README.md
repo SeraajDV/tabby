@@ -30,7 +30,7 @@ To verify, set a valid DSN and trigger a controlled error in a test environment;
 ## Finance behavior
 
 - A balance is an explicitly entered snapshot. Expenses added after that snapshot are subtracted; older records do not change it. Editing or deleting an expense updates the derived balance if it was added after the snapshot. Re-entering a snapshot resets the reference point.
-- Amounts are integer minor units (cents). ZAR is the default; the backend also supports USD, EUR and GBP as a single account currency. No exchange-rate conversion or multi-currency accounting is provided.
+- Amounts are integer minor units (cents). ZAR is the default; the app also supports USD, EUR and GBP as a single account currency, selectable before expenses are recorded. No exchange-rate conversion or multi-currency accounting is provided.
 - Receipt scanning supports JPG/PNG/WebP up to 10 MB and English OCR. The extracted merchant, date and amount are suggestions; always review them before saving. Ambiguous dates are interpreted as day/month/year for the ZAR default and can be corrected manually.
 - No bank connections, shared accounts, recurring transactions or category budget limits are included.
 
