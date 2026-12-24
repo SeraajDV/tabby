@@ -15,7 +15,7 @@ async function user(ctx: QueryCtx | MutationCtx) {
 }
 
 async function settingsFor(ctx: QueryCtx | MutationCtx, userId: string) {
-  return (await ctx.db.query("settings").withIndex("by_user", (q) => q.eq("userId", userId)).unique()) ?? { currency: "ZAR", aiConsent: false };
+  return (await ctx.db.query("settings").withIndex("by_user", (q) => q.eq("userId", userId)).unique()) ?? { currency: "ZAR", aiConsent: false, balance: undefined, snapshotAt: undefined, spentSince: undefined };
 }
 
 function validateExpense(input: { merchant: string; amount: number; date: string; note?: string }) {
@@ -51,7 +51,7 @@ export const saveSettings = mutation({
     if (args.balance !== undefined && (!Number.isSafeInteger(args.balance) || Math.abs(args.balance) > 100_000_000)) throw new Error("Enter a valid balance.");
     if (args.currency !== undefined && !["ZAR", "USD", "EUR", "GBP"].includes(args.currency)) throw new Error("Choose a supported currency.");
     const current = await ctx.db.query("settings").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
-    const patch = { ...(args.currency !== undefined ? { currency: args.currency } : {}), ...(args.balance !== undefined ? { balance: args.balance, snapshotAt: Date.now() } : {}), ...(args.aiConsent !== undefined ? { aiConsent: args.aiConsent } : {}) };
+    const patch = { ...(args.currency !== undefined ? { currency: args.currency } : {}), ...(args.balance !== undefined ? { balance: args.balance, snapshotAt: Math.max(Date.now(), (current?.snapshotAt ?? 0) + 1), spentSince: 0 } : {}), ...(args.aiConsent !== undefined ? { aiConsent: args.aiConsent } : {}) };
     if (current) await ctx.db.patch("settings", current._id, patch);
     else await ctx.db.insert("settings", { userId, currency: "ZAR", aiConsent: false, ...patch });
     return null;
@@ -78,8 +78,7 @@ export const dashboard = query({
     const settings = await settingsFor(ctx, userId);
     let available: number | null = null;
     if (settings.balance !== undefined && settings.snapshotAt !== undefined) {
-      const after = await ctx.db.query("expenses").withIndex("by_user_added", (q) => q.eq("userId", userId).gt("addedAt", settings.snapshotAt!)).take(10000);
-      available = settings.balance - after.reduce((total, item) => total + item.amount, 0);
+      available = settings.balance - (settings.spentSince ?? 0);
     }
     const recent = await ctx.db.query("expenses").withIndex("by_user_added", (q) => q.eq("userId", userId)).order("desc").take(5);
     return { total: summary?.total ?? 0, count: summary?.count ?? 0, categories: Object.entries(summary?.categories ?? {}).map(([category, amount]) => ({ category, amount })), available, recent };
@@ -99,17 +98,20 @@ export const saveExpense = mutation({
       const metadata = await ctx.db.system.get(args.receipt);
       if (!metadata || !["image/jpeg", "image/png", "image/webp"].includes(metadata.contentType ?? "") || metadata.size > 10 * 1024 * 1024) throw new Error("Receipt image is invalid or too large.");
     }
-    const { id, ...data } = args;
+    const data = { merchant: args.merchant, amount: args.amount, category: args.category, date: args.date, note: args.note, receipt: args.receipt };
     const month = args.date.slice(0, 7);
+    const currentSettings = await ctx.db.query("settings").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
     if (prior) {
       if (prior.receipt && prior.receipt !== args.receipt) await ctx.storage.delete(prior.receipt);
       await ctx.db.patch("expenses", prior._id, { ...data, month });
       await updateSummary(ctx, userId, prior.month, prior.category, -prior.amount, -1);
       await updateSummary(ctx, userId, month, args.category, args.amount, 1);
+      if (currentSettings?.snapshotAt !== undefined && prior.addedAt > currentSettings.snapshotAt) await ctx.db.patch("settings", currentSettings._id, { spentSince: (currentSettings.spentSince ?? 0) - prior.amount + args.amount });
       return prior._id;
     }
-    const expenseId = await ctx.db.insert("expenses", { ...data, userId, month, addedAt: Date.now() });
+    const expenseId = await ctx.db.insert("expenses", { ...data, userId, month, addedAt: Math.max(Date.now(), (currentSettings?.snapshotAt ?? 0) + 1) });
     await updateSummary(ctx, userId, month, args.category, args.amount, 1);
+    if (currentSettings?.snapshotAt !== undefined) await ctx.db.patch("settings", currentSettings._id, { spentSince: (currentSettings.spentSince ?? 0) + args.amount });
     return expenseId;
   },
 });
@@ -123,6 +125,8 @@ export const deleteExpense = mutation({
     if (expense.receipt) await ctx.storage.delete(expense.receipt);
     await ctx.db.delete("expenses", args.id);
     await updateSummary(ctx, userId, expense.month, expense.category, -expense.amount, -1);
+    const settings = await ctx.db.query("settings").withIndex("by_user", (q) => q.eq("userId", userId)).unique();
+    if (settings?.snapshotAt !== undefined && expense.addedAt > settings.snapshotAt) await ctx.db.patch("settings", settings._id, { spentSince: (settings.spentSince ?? 0) - expense.amount });
     return null;
   },
 });

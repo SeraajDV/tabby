@@ -62,7 +62,7 @@ export function suggestCategory(merchant: string): Category {
   return "Other";
 }
 
-export type ReceiptSuggestion = { merchant: string; amount: string; date: string; category: Category; ambiguous: boolean };
+export type ReceiptSuggestion = { merchant: string; amount: string; date: string; category: Category; ambiguous: boolean; file?: File };
 
 export function parseReceipt(text: string): ReceiptSuggestion {
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);

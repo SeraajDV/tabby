@@ -5,7 +5,7 @@ export const categoryValidator = v.union(v.literal("Food & drink"), v.literal("G
 
 export default defineSchema({
   settings: defineTable({
-    userId: v.string(), currency: v.string(), balance: v.optional(v.number()), snapshotAt: v.optional(v.number()), aiConsent: v.boolean(),
+    userId: v.string(), currency: v.string(), balance: v.optional(v.number()), snapshotAt: v.optional(v.number()), spentSince: v.optional(v.number()), aiConsent: v.boolean(), threadId: v.optional(v.string()),
   }).index("by_user", ["userId"]),
   expenses: defineTable({
     userId: v.string(), merchant: v.string(), amount: v.number(), category: categoryValidator, date: v.string(), note: v.optional(v.string()), receipt: v.optional(v.id("_storage")), addedAt: v.number(), month: v.string(),

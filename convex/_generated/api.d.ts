@@ -8,8 +8,9 @@
  * @module
  */
 
+import type * as assistant from "../assistant.js";
 import type * as finance from "../finance.js";
-import type * as myFunctions from "../myFunctions.js";
+import type * as insights from "../insights.js";
 
 import type {
   ApiFromModules,
@@ -18,8 +19,9 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  assistant: typeof assistant;
   finance: typeof finance;
-  myFunctions: typeof myFunctions;
+  insights: typeof insights;
 }>;
 
 /**
@@ -48,4 +50,7 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  agent: import("@convex-dev/agent/_generated/component.js").ComponentApi<"agent">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+};

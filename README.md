@@ -1,51 +1,45 @@
-# Welcome to your Convex + Next.js + Clerk app
+# Tabby
 
-This is a [Convex](https://convex.dev/) project created with [`npm create convex`](https://www.npmjs.com/package/create-convex).
+Tabby is a personal receipt and expense tracker built with Next.js, Clerk and Convex. The interface is responsive, with restrained neo-brutalist accents. It defaults to ZAR.
 
-After the initial setup (<2 minutes) you'll have a working full-stack app using:
+## Start locally
 
-- Convex as your backend (database, server logic)
-- [React](https://react.dev/) as your frontend (web page interactivity)
-- [Next.js](https://nextjs.org/) for optimized web hosting and page routing
-- [Tailwind](https://tailwindcss.com/) for building great looking accessible UI
-- [Clerk](https://clerk.com/) for authentication
+1. Run `npm install` (also prepares local Tesseract worker, core and English language data in `public/ocr`).
+2. Configure Clerk and Convex as described below; then run `npm run dev`.
+3. Sign in, enter your current balance, add a manual expense or scan a receipt. OCR runs in your browser and never sends the receipt to AI. You can choose whether to save the receipt image privately in Convex.
 
-## Get started
+### Clerk and Convex
 
-If you just cloned this codebase and didn't use `npm create convex`, run:
+- In Clerk, create an application and a **Convex JWT template**. Set `CLERK_JWT_ISSUER_DOMAIN` in your Convex deployment to that template’s issuer URL.
+- Set the Clerk publishable key and secret key from your Clerk dashboard in your local environment (`.env.local`); these are `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`.
+- Set `NEXT_PUBLIC_CONVEX_URL` to your Convex deployment URL. The existing `npm run dev` starts both Convex and Next.js.
+- Data access always derives the user from Clerk identity on the Convex server. Do not expose Clerk secrets or Convex secrets to the browser.
 
-```
-npm install
-npm run dev
-```
+### Optional Tabby AI
 
-If you're reading this README on GitHub and want to use this template, run:
+Set `OPENROUTER_API_KEY` in Convex environment variables to enable OpenRouter’s explicitly free `openrouter/free` router. No paid fallback is enabled. Free models and quotas can change; OpenRouter documents 20 requests/minute and 50/day for accounts below 10 credits purchased, and the free router may have intermittent availability. The app additionally caps a user at five requests per hour. Do not add credits unless you explicitly want to; when unavailable or unconfigured, clearly labeled rule-based insights remain available.
 
-```
-npm create convex@latest -- -t nextjs-clerk
-```
+The AI opt-in is per user. Only aggregate spending/category totals, currency, period and balance (when set) are sent; no merchant names, notes, receipt text or images are sent. The Convex Agent component stores only these aggregate prompts/results in a private thread; prior prompts are not sent to the model as context. The advice is general budgeting information, not professional financial advice.
 
-Then:
+### Sentry
 
-1. Open your app. There should be a "Claim your application" button from Clerk in the bottom right of your app.
-2. Follow the steps to claim your application and link it to this app.
-3. Follow step 3 in the [Convex Clerk onboarding guide](https://docs.convex.dev/auth/clerk#get-started) to create a Convex JWT template.
-4. Uncomment the Clerk provider in `convex/auth.config.ts`
-5. Paste the Issuer URL as `CLERK_JWT_ISSUER_DOMAIN` to your dev deployment environment variable settings on the Convex dashboard (see [docs](https://docs.convex.dev/auth/clerk#configuring-dev-and-prod-instances))
+Set `NEXT_PUBLIC_SENTRY_DSN` in the Next.js environment to enable Sentry error capture. For source maps in CI, set `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN`; never expose the auth token to the browser. Client and server errors are captured; breadcrumbs, sensitive request fields and Session Replay are disabled. No default PII is collected. Sentry’s DSN is public, but the source-map token is not.
 
-If you want to sync Clerk user data via webhooks, check out this [example repo](https://github.com/thomasballinger/convex-clerk-users-table/).
+To verify, set a valid DSN and trigger a controlled error in a test environment; confirm the sanitized event in Sentry. Do not use real receipt data for a verification event.
 
-## Learn more
+## Finance behavior
 
-To learn more about developing your project with Convex, check out:
+- A balance is an explicitly entered snapshot. Expenses added after that snapshot are subtracted; older records do not change it. Editing or deleting an expense updates the derived balance if it was added after the snapshot. Re-entering a snapshot resets the reference point.
+- Amounts are integer minor units (cents). ZAR is the default; the backend also supports USD, EUR and GBP as a single account currency. No exchange-rate conversion or multi-currency accounting is provided.
+- Receipt scanning supports JPG/PNG/WebP up to 10 MB and English OCR. The extracted merchant, date and amount are suggestions; always review them before saving. Ambiguous dates are interpreted as day/month/year for the ZAR default and can be corrected manually.
+- No bank connections, shared accounts, recurring transactions or category budget limits are included.
 
-- The [Tour of Convex](https://docs.convex.dev/get-started) for a thorough introduction to Convex principles.
-- The rest of [Convex docs](https://docs.convex.dev/) to learn about all Convex features.
-- [Stack](https://stack.convex.dev/) for in-depth articles on advanced topics.
+## Development
 
-## Join the community
+- `npm run typecheck`
+- `npm run lint`
+- `npm test`
+- `npm run build`
+- `npx convex codegen --typecheck disable` regenerates committed Convex API types; `npx convex dev --once` pushes to your configured development deployment.
 
-Join thousands of developers building full-stack apps with Convex:
-
-- Join the [Convex Discord community](https://convex.dev/community) to get help in real-time.
-- Follow [Convex on GitHub](https://github.com/convex/), star and contribute to the open-source implementation of Convex.
+Use `npm run prepare:ocr` if OCR assets need to be regenerated manually. Tesseract files are copied from installed packages and are not committed.
