@@ -14,6 +14,7 @@ Tabby is a personal receipt and expense tracker built with Next.js, Clerk and Co
 - Set the Clerk publishable key and secret key from your Clerk dashboard in your local environment (`.env.local`); these are `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`.
 - Set `NEXT_PUBLIC_CONVEX_URL` to your Convex deployment URL. The existing `npm run dev` starts both Convex and Next.js.
 - Data access always derives the user from Clerk identity on the Convex server. Do not expose Clerk secrets or Convex secrets to the browser.
+- Clerk’s temporary keyless setup is disabled automatically when `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is configured. This avoids repeatedly syncing stale `.clerk/` credentials during development. Set `NEXT_PUBLIC_CLERK_KEYLESS_DISABLED=false` only if you intentionally want to opt back in.
 
 ### Optional Tabby AI
 

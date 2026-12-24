@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
+import { clerkKeylessDisabled } from "./lib/clerk-config";
 
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_CLERK_KEYLESS_DISABLED: clerkKeylessDisabled(
+      process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+      process.env.NEXT_PUBLIC_CLERK_KEYLESS_DISABLED,
+    ),
+  },
   // The build script runs TypeScript 7 before Next.js. Next still needs the
   // older TypeScript compiler API for configuration and editor tooling.
   typescript: {
