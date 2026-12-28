@@ -25,7 +25,7 @@ Sign in, open **Tabby AI**, check the AI opt-in and click **Get my insights**. T
 
 ### Sentry
 
-Set `NEXT_PUBLIC_SENTRY_DSN` in the Next.js environment to enable Sentry error capture. For source maps in CI, set `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN`; never expose the auth token to the browser. Client and server errors are captured; breadcrumbs, sensitive request fields and Session Replay are disabled. No default PII is collected. Sentry’s DSN is public, but the source-map token is not.
+Set `NEXT_PUBLIC_SENTRY_DSN` in the Next.js environment to enable Sentry error capture. For source maps in CI, set `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN`; never expose the auth token to the browser. Client and server errors are captured; breadcrumbs, sensitive request fields and Session Replay are disabled. No default PII is collected. Traces sample at 100% in development and 10% in production. Sentry’s DSN is public, but the source-map token is not.
 
 To verify, set a valid DSN and trigger a controlled error in a test environment; confirm the sanitized event in Sentry. Do not use real receipt data for a verification event.
 
