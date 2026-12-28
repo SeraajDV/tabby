@@ -9,7 +9,7 @@ const { getAdvice } = vi.hoisted(() => ({ getAdvice: vi.fn() }));
 vi.mock("convex/react", () => ({ useAction: () => getAdvice }));
 
 const totals = (total: number) => ({ total, categories: [], available: null });
-const response = (insight: string) => ({ source: "ai" as const, message: null, insights: [insight] });
+const response = (insight: string) => ({ source: "ai" as const, message: null, insights: [insight], retryable: false });
 
 describe("Tabby AI month selection", () => {
   let container: HTMLDivElement;
@@ -86,5 +86,23 @@ describe("Tabby AI month selection", () => {
     render("2026-12", vi.fn(), totals(1250));
     expect(container.querySelector("[role=status]")).toBeNull();
     expect(container.textContent).toContain("You recorded");
+  });
+
+  it("explains a provider quota, keeps rule-based insights and offers retry", async () => {
+    getAdvice.mockResolvedValueOnce({ source: "rules", message: "The AI provider’s free quota was reached. Try again later.", insights: ["Local advice"], retryable: true });
+    render("2026-12");
+    await act(async () => button().click());
+    expect(container.querySelector("[role=status]")?.textContent).toContain("Try again later");
+    expect(container.textContent).toContain("Local advice");
+    expect(button().textContent).toContain("Try AI again");
+    expect(container.textContent).not.toContain("No expenses");
+  });
+
+  it("does not offer an AI retry when the app is unconfigured", async () => {
+    getAdvice.mockResolvedValueOnce({ source: "rules", message: "AI is not configured for this app right now.", insights: ["Local advice"], retryable: false });
+    render("2026-12");
+    await act(async () => button().click());
+    expect(container.querySelector("[role=status]")?.textContent).toContain("not configured");
+    expect(button().textContent).toContain("Get my insights");
   });
 });
