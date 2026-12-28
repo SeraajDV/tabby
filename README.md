@@ -6,6 +6,8 @@
 
 <p align="center"><strong>Make every cent count.</strong><br />A personal receipt and expense tracker for seeing where your money goes.</p>
 
+<p align="center"><a href="https://tabby-ai.vercel.app/"><strong>Open the live app</strong></a></p>
+
 Tabby is a responsive web app built with Next.js, React, Clerk, and Convex. It combines a monthly spending overview, editable expenses, private receipt scanning, and optional budgeting insights. It defaults to South African rand (ZAR) and also supports USD, EUR, and GBP.
 
 ## Features
