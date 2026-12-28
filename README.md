@@ -6,7 +6,7 @@ Tabby is a personal receipt and expense tracker built with Next.js, Clerk and Co
 
 1. Run `npm install` (also prepares local Tesseract worker, core and English language data in `public/ocr`).
 2. Configure Clerk and Convex as described below; then run `npm run dev`.
-3. Sign in, enter your current balance, add a manual expense or scan a receipt. OCR runs in your browser and never sends the receipt to AI. You can choose whether to save the receipt image privately in Convex.
+3. Sign in, enter your current balance, add a manual expense or scan a receipt. Choose an existing photo or use your device camera to capture one. OCR runs in your browser and never sends the receipt to AI. You can choose whether to save the receipt image privately in Convex.
 
 ### Clerk and Convex
 
@@ -33,7 +33,7 @@ To verify, set a valid DSN and trigger a controlled error in a test environment;
 
 - A balance is an explicitly entered snapshot. Expenses added after that snapshot are subtracted; older records do not change it. Editing or deleting an expense updates the derived balance if it was added after the snapshot. Re-entering a snapshot resets the reference point.
 - Amounts are integer minor units (cents). ZAR is the default; the app also supports USD, EUR and GBP as a single account currency, selectable before expenses are recorded. No exchange-rate conversion or multi-currency accounting is provided.
-- Receipt scanning supports JPG/PNG/WebP up to 10 MB and English OCR. The extracted merchant, date and amount are suggestions; always review them before saving. Ambiguous dates are interpreted as day/month/year for the ZAR default and can be corrected manually.
+- Receipt scanning supports JPG/PNG/WebP up to 10 MB and English OCR. Choose a photo from your device or use **Use camera** to capture a new one with the rear camera when available; browsers without camera capture can offer a file picker instead. The extracted merchant, date and amount are suggestions; always review them before saving. Ambiguous dates are interpreted as day/month/year for the ZAR default and can be corrected manually.
 - No bank connections, shared accounts, recurring transactions or category budget limits are included.
 
 ## Development

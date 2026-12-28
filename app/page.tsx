@@ -5,9 +5,9 @@ import { SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Assistant } from "@/components/Assistant";
-import { useRef, useState } from "react";
-import Image from "next/image";
-import { addMonths, categories, formatAmount, moneyInput, parseAmount, parseReceipt, suggestCategory, today, type Category, type ExpenseInput, type ReceiptSuggestion } from "@/lib/finance";
+import { Scanner } from "@/components/Scanner";
+import { useState } from "react";
+import { addMonths, categories, formatAmount, moneyInput, parseAmount, suggestCategory, today, type Category, type ExpenseInput, type ReceiptSuggestion } from "@/lib/finance";
 
 type Expense = ExpenseInput & { _id: Id<"expenses">; receipt?: Id<"_storage"> };
 type View = "Overview" | "Expenses" | "Scan receipt" | "Tabby AI";
@@ -85,30 +85,4 @@ function BalanceForm({ balance, currency, close, done }: { balance?: number; cur
   const [error, setError] = useState("");
   const save = useMutation(api.finance.saveSettings);
   return <div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-label="Set balance"><button className="close" aria-label="Close" onClick={close}>×</button><h2>Your starting point<span>.</span></h2><p>Enter what you have now. Expenses added after this snapshot are subtracted; older records stay in history.</p><form onSubmit={async (event) => { event.preventDefault(); const negative = amount.trim().startsWith("-"); const value = parseAmount(negative ? amount.trim().slice(1) : amount); if (value === null) { setError("Enter a valid balance."); return; } try { await save({ balance: negative ? -value : value, currency: chosenCurrency }); done(); } catch (error) { setError(error instanceof Error ? error.message : "Could not save balance."); } }}><label>Currency<select value={chosenCurrency} onChange={(event) => setChosenCurrency(event.target.value)}><option value="ZAR">ZAR — South African rand</option><option value="USD">USD — US dollar</option><option value="EUR">EUR — euro</option><option value="GBP">GBP — British pound</option></select></label><label>Current balance ({chosenCurrency})<input autoFocus inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="0.00" required /></label>{error && <p className="error" role="alert">{error}</p>}<button className="button primary">Save balance <span>↗</span></button></form></section></div>;
-}
-
-function Scanner({ onScanned, onManual }: { onScanned: (value: ReceiptSuggestion) => void; onManual: () => void }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
-  const [progress, setProgress] = useState("");
-  const [error, setError] = useState("");
-  const [raw, setRaw] = useState("");
-  const [pending, setPending] = useState(false);
-  const cancel = useRef(false);
-  async function scan() {
-    if (!file) return;
-    setPending(true); setError(""); setRaw(""); cancel.current = false;
-    const { createWorker } = await import("tesseract.js");
-    let worker: Awaited<ReturnType<typeof createWorker>> | undefined;
-    try {
-      worker = await createWorker("eng", 1, { workerPath: "/ocr/worker.min.js", corePath: "/ocr/core", langPath: "/ocr/lang", logger: (message) => { if (message.status === "recognizing text") setProgress(`Reading receipt… ${Math.round((message.progress ?? 0) * 100)}%`); else setProgress("Getting the scanner ready…"); } });
-      if (cancel.current) return;
-      const result = await worker.recognize(file);
-      if (cancel.current) return;
-      setRaw(result.data.text);
-      if (!result.data.text.trim()) { setError("No readable text was found. Try a brighter, clearer photo or enter it manually."); return; }
-      onScanned({ ...parseReceipt(result.data.text), file });
-    } catch { if (!cancel.current) setError("The scanner could not read this receipt. Try again or enter it manually."); } finally { await worker?.terminate(); setPending(false); }
-  }
-  return <section className="panel scanner"><div className="panel-heading"><div><h2>Give it a little scan<span>.</span></h2><p>Private, on-device recognition. No AI key required.</p></div><span className="assistant-icon">⌁</span></div><div className="scan-grid"><label className="upload-area"><input id="receipt-upload" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={(event) => { const selected = event.target.files?.[0]; if (!selected) return; if (!["image/jpeg", "image/png", "image/webp"].includes(selected.type) || selected.size > 10 * 1024 * 1024) { setError("Choose a JPG, PNG or WebP under 10 MB."); return; } if (preview) URL.revokeObjectURL(preview); setFile(selected); setPreview(URL.createObjectURL(selected)); setError(""); setRaw(""); }} /><span>⌁</span><strong>Drop your receipt here.</strong><p>Or tap to choose a photo. JPG, PNG or WebP, up to 10 MB.</p><small>We never send the image to an AI provider.</small></label><div className="scan-info">{preview ? <Image src={preview} alt="Receipt to scan" width={220} height={160} unoptimized /> : <div className="receipt-illustration">✳<i /><i /><i /><i /><i /></div>}<h3>{preview ? "Looking good?" : "A little tip."}</h3><p>{preview ? "Make sure the merchant and total are clear, then give it a scan." : "Use a flat, well-lit photo. We’ll suggest fields; you always review them before saving."}</p></div></div>{error && <p className="error" role="alert">{error}</p>}{pending && <p role="status">{progress}</p>}{raw && <details><summary>Recognized text</summary><pre>{raw}</pre></details>}<div className="scan-actions"><button className="button primary" disabled={!file || pending} onClick={scan}>{pending ? "Scanning…" : "Scan receipt"} <span>↗</span></button><button className="button secondary" onClick={onManual}>Enter manually</button></div></section>;
 }
