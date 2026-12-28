@@ -73,6 +73,17 @@ export const listExpenses = query({
   },
 });
 
+export const exportExpenses = query({
+  args: { paginationOpts: paginationOptsValidator, month: v.string() },
+  returns: v.object({ page: v.array(v.object({ merchant: v.string(), amount: v.number(), category: categoryValidator, date: v.string(), note: v.optional(v.string()) })), isDone: v.boolean(), continueCursor: v.string(), splitCursor: v.optional(v.union(v.string(), v.null())), pageStatus: v.optional(v.union(v.literal("SplitRecommended"), v.literal("SplitRequired"), v.null())) }),
+  handler: async (ctx, args) => {
+    const userId = await user(ctx);
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(args.month)) throw new Error("Invalid month.");
+    const result = await ctx.db.query("expenses").withIndex("by_user_month", (q) => q.eq("userId", userId).eq("month", args.month)).order("desc").paginate(args.paginationOpts);
+    return { ...result, page: result.page.map(({ merchant, amount, category, date, note }) => ({ merchant, amount, category, date, ...(note === undefined ? {} : { note }) })) };
+  },
+});
+
 export const dashboard = query({
   args: { month: v.string() }, returns: v.object({ total: v.number(), count: v.number(), categories: v.array(v.object({ category: v.string(), amount: v.number() })), available: v.union(v.number(), v.null()), recent: v.array(expenseValidator) }),
   handler: async (ctx, args) => {

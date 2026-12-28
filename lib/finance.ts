@@ -47,6 +47,30 @@ export function moneyInput(amount: number) {
   return (amount / 100).toFixed(2);
 }
 
+export async function collectExpensePages(fetchPage: (cursor: string | null) => Promise<{ page: ExpenseInput[]; isDone: boolean; continueCursor: string }>) {
+  const expenses: ExpenseInput[] = [];
+  let cursor: string | null = null;
+  while (true) {
+    const result = await fetchPage(cursor);
+    expenses.push(...result.page);
+    if (result.isDone) return expenses;
+    if (!result.continueCursor || result.continueCursor === cursor) throw new Error("Could not load the next page of expenses.");
+    cursor = result.continueCursor;
+  }
+}
+
+export function monthlyExpenseCsv(expenses: ExpenseInput[], currency: string) {
+  const header = ["Date", "Merchant", "Category", "Amount", "Currency", "Note"];
+  const escape = (value: string) => {
+    // Spreadsheet programs otherwise interpret user-entered text as formulas.
+    const safe = /^[\s\u0000-\u001f]*[=+\-@]/.test(value) ? `'${value}` : value;
+    return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  const rows = [...expenses].sort((a, b) => b.date.localeCompare(a.date)).map((expense) =>
+    [expense.date, expense.merchant, expense.category, moneyInput(expense.amount), currency, expense.note ?? ""].map(escape).join(","));
+  return `\uFEFF${[header.join(","), ...rows].join("\r\n")}\r\n`;
+}
+
 export function availableBalance(balance: number | null, expenses: { amount: number; addedAt: number }[], snapshotAt: number | null) {
   if (balance === null || snapshotAt === null) return null;
   return balance - expenses.filter((expense) => expense.addedAt > snapshotAt).reduce((total, expense) => total + expense.amount, 0);
